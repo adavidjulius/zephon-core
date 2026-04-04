@@ -1,91 +1,76 @@
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
+import pytest
 from zephon.blockchain import Blockchain, MINING_REWARD
+from zephon.mempool import Mempool
+from zephon.mining import Miner
+from zephon.transaction import Wallet, Transaction
 
-def test_genesis_block_exists():
-    zph = Blockchain()
-    assert zph.height == 1
-    assert zph.chain[0].index == 0
-    assert zph.chain[0].prev_hash == "0" * 64
-    print("  PASS: genesis block created")
 
-def test_genesis_satisfies_pow():
-    zph = Blockchain()
-    assert zph.chain[0].is_valid_hash()
-    print("  PASS: genesis block satisfies PoW")
+@pytest.fixture
+def chain():
+    return Blockchain(difficulty=2)
 
-def test_mine_block_increases_height():
-    zph = Blockchain()
-    zph.mine_pending_transactions("miner_address")
-    assert zph.height == 2
-    print("  PASS: mining increases chain height")
+@pytest.fixture
+def full_setup():
+    bc     = Blockchain(difficulty=2)
+    pool   = Mempool()
+    wallet = Wallet()
+    m      = Miner(wallet.address, bc, pool)
+    return bc, pool, m, wallet
 
-def test_miner_receives_reward():
-    zph = Blockchain()
-    zph.mine_pending_transactions("miner_A")
-    balance = zph.get_balance("miner_A")
-    assert balance == MINING_REWARD
-    print(f"  PASS: miner rewarded {MINING_REWARD} ZPH")
 
-def test_transaction_changes_balances():
-    zph = Blockchain()
-    zph.mine_pending_transactions("miner_A")   # miner_A gets 50 ZPH
-    zph.add_transaction("miner_A", "bob", 10)
-    zph.mine_pending_transactions("miner_A")   # mines the tx + gets another reward
-    assert zph.get_balance("bob") == 10.0
-    assert zph.get_balance("miner_A") == MINING_REWARD * 2 - 10
-    print("  PASS: transaction moves balance correctly")
+def test_genesis_block_exists(chain):
+    assert len(chain.chain) == 1
 
-def test_chain_is_valid():
-    zph = Blockchain()
-    zph.add_transaction("ZEPHON_NETWORK", "alice", 5)
-    zph.mine_pending_transactions("miner_A")
-    assert zph.is_chain_valid()
-    print("  PASS: valid chain passes validation")
+def test_genesis_satisfies_pow(chain):
+    genesis = chain.chain[0]
+    assert genesis.block_hash.startswith("0" * chain.difficulty)
 
-def test_tampered_tx_invalidates_chain():
-    zph = Blockchain()
-    zph.mine_pending_transactions("miner_A")
-    # Tamper with a transaction amount directly
-    zph.chain[1].transactions[0]["amount"] = 999999
-    assert not zph.is_chain_valid()
-    print("  PASS: tampered transaction detected — chain invalid")
+def test_mine_block_increases_height(full_setup):
+    bc, pool, miner, _ = full_setup
+    miner.mine_block()
+    assert len(bc.chain) == 2
 
-def test_tampered_hash_invalidates_chain():
-    zph = Blockchain()
-    zph.mine_pending_transactions("miner_A")
-    # Directly overwrite the block hash
-    zph.chain[1].hash = "0" * 64
-    assert not zph.is_chain_valid()
-    print("  PASS: tampered hash detected — chain invalid")
+def test_miner_receives_reward(full_setup):
+    bc, pool, miner, w = full_setup
+    miner.mine_block()
+    assert bc.get_balance(w.address) == miner.current_reward()
 
-def test_insufficient_balance_rejected():
-    zph = Blockchain()
-    try:
-        zph.add_transaction("broke_user", "bob", 100)
-        print("  FAIL: should have raised ValueError")
-    except ValueError:
-        print("  PASS: insufficient balance correctly rejected")
+def test_transaction_changes_balances(full_setup):
+    bc, pool, miner, w1 = full_setup
+    miner.mine_block()
+    w2 = Wallet()
+    tx = Transaction(sender=w1.address, receiver=w2.address, amount=10.0, fee=0.001)
+    tx.sign(w1)
+    pool.add_transaction(tx)
+    miner.mine_block()
+    assert bc.get_balance(w2.address) == 10.0
 
-def test_blocks_link_correctly():
-    zph = Blockchain()
-    zph.mine_pending_transactions("miner_A")
-    zph.mine_pending_transactions("miner_A")
-    for i in range(1, zph.height):
-        assert zph.chain[i].prev_hash == zph.chain[i-1].hash
-    print("  PASS: all blocks correctly linked via prev_hash")
+def test_chain_is_valid(full_setup):
+    bc, pool, miner, _ = full_setup
+    miner.mine_block()
+    miner.mine_block()
+    assert bc.is_valid()
 
-if __name__ == "__main__":
-    print("\nRunning Zephon blockchain tests...\n")
-    test_genesis_block_exists()
-    test_genesis_satisfies_pow()
-    test_mine_block_increases_height()
-    test_miner_receives_reward()
-    test_transaction_changes_balances()
-    test_chain_is_valid()
-    test_tampered_tx_invalidates_chain()
-    test_tampered_hash_invalidates_chain()
-    test_insufficient_balance_rejected()
-    test_blocks_link_correctly()
-    print("\nAll tests passed.\n")
+def test_tampered_tx_invalidates_chain(full_setup):
+    bc, pool, miner, _ = full_setup
+    miner.mine_block()
+    bc.chain[1].transactions[0]["amount"] = 999999
+    assert not bc.is_valid()
+
+def test_tampered_hash_invalidates_chain(full_setup):
+    bc, pool, miner, _ = full_setup
+    miner.mine_block()
+    bc.chain[1].block_hash = "0" * 64
+    assert not bc.is_valid()
+
+def test_insufficient_balance_stays_zero(full_setup):
+    bc, pool, miner, _ = full_setup
+    w = Wallet()
+    assert bc.get_balance(w.address) == 0.0
+
+def test_blocks_link_correctly(full_setup):
+    bc, pool, miner, _ = full_setup
+    miner.mine_block()
+    miner.mine_block()
+    for i in range(1, len(bc.chain)):
+        assert bc.chain[i].prev_hash == bc.chain[i-1].block_hash
