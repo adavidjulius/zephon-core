@@ -1,0 +1,26 @@
+=============== Apr 4, 2026 (IST) ===============
+12:51:50.844363 log@legend F·NumFile S·FileSize N·Entry C·BadEntry B·BadBlock Ke·KeyError D·DroppedEntry L·Level Q·SeqNum T·TimeElapsed
+12:51:50.857958 db@open opening
+12:51:50.858702 version@stat F·[] S·0B[] Sc·[]
+12:51:50.862045 db@janitor F·2 G·0
+12:51:50.862090 db@open done T·4.090125ms
+=============== Apr 4, 2026 (IST) ===============
+12:55:45.428933 log@legend F·NumFile S·FileSize N·Entry C·BadEntry B·BadBlock Ke·KeyError D·DroppedEntry L·Level Q·SeqNum T·TimeElapsed
+12:55:45.431009 version@stat F·[] S·0B[] Sc·[]
+12:55:45.431032 db@open opening
+12:55:45.431117 journal@recovery F·1
+12:55:45.431404 journal@recovery recovering @1
+12:55:45.438684 memdb@flush created L0@2 N·3 S·429B "blo..5b4,v2":"met..ght,v3"
+12:55:45.439158 version@stat F·[1] S·429B[429B] Sc·[0.25]
+12:55:45.450917 db@janitor F·3 G·0
+12:55:45.450969 db@open done T·19.925041ms
+=============== Apr 4, 2026 (IST) ===============
+13:00:10.059744 log@legend F·NumFile S·FileSize N·Entry C·BadEntry B·BadBlock Ke·KeyError D·DroppedEntry L·Level Q·SeqNum T·TimeElapsed
+13:00:10.059953 version@stat F·[1] S·429B[429B] Sc·[0.25]
+13:00:10.059959 db@open opening
+13:00:10.059984 journal@recovery F·1
+13:00:10.060092 journal@recovery recovering @3
+13:00:10.066359 memdb@flush created L0@5 N·3 S·429B "blo..5b4,v6":"met..ght,v7"
+13:00:10.066653 version@stat F·[2] S·858B[858B] Sc·[0.50]
+13:00:10.079381 db@janitor F·4 G·0
+13:00:10.079395 db@open done T·19.43225ms
