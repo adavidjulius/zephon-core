@@ -2,95 +2,86 @@ package core
 
 import (
 	"errors"
-	"sort"
 	"sync"
 )
 
 const MaxMempoolSize = 5000
 
-// Mempool holds pending transactions waiting to be mined
+// Mempool holds pending transactions waiting to be included in a block.
+// It is thread-safe — multiple goroutines (RPC, P2P) add transactions concurrently.
 type Mempool struct {
-	mu      sync.RWMutex
-	pending map[string]*Transaction // keyed by TxID
+	mu  sync.RWMutex
+	txs map[string]*Transaction // keyed by TxID for O(1) dedup
 }
 
-// NewMempool creates an empty mempool
+// NewMempool creates an empty mempool.
 func NewMempool() *Mempool {
 	return &Mempool{
-		pending: make(map[string]*Transaction),
+		txs: make(map[string]*Transaction),
 	}
 }
 
-// Add validates and inserts a transaction into the mempool
-func (m *Mempool) Add(tx *Transaction) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if len(m.pending) >= MaxMempoolSize {
-		return errors.New("mempool full")
-	}
-	if _, exists := m.pending[tx.TxID]; exists {
-		return errors.New("duplicate transaction")
+// Add validates and inserts a transaction into the mempool.
+// Returns an error if the tx is invalid, a duplicate, or the pool is full.
+func (mp *Mempool) Add(tx *Transaction) error {
+	if tx == nil {
+		return errors.New("mempool: nil transaction")
 	}
 	if !tx.IsValid() {
-		return errors.New("invalid transaction signature")
-	}
-	if tx.Amount <= 0 {
-		return errors.New("amount must be positive")
+		return errors.New("mempool: invalid transaction signature")
 	}
 
-	m.pending[tx.TxID] = tx
+	mp.mu.Lock()
+	defer mp.mu.Unlock()
+
+	if _, exists := mp.txs[tx.TxID]; exists {
+		return errors.New("mempool: duplicate transaction")
+	}
+	if len(mp.txs) >= MaxMempoolSize {
+		return errors.New("mempool: pool is full")
+	}
+
+	mp.txs[tx.TxID] = tx
 	return nil
 }
 
-// GetSorted returns pending txns ordered by fee descending (highest fee mined first)
-func (m *Mempool) GetSorted() []*Transaction {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+// Flush removes and returns all transactions currently in the mempool.
+// Called by the miner when building a new block.
+func (mp *Mempool) Flush() []*Transaction {
+	mp.mu.Lock()
+	defer mp.mu.Unlock()
 
-	txs := make([]*Transaction, 0, len(m.pending))
-	for _, tx := range m.pending {
+	txs := make([]*Transaction, 0, len(mp.txs))
+	for _, tx := range mp.txs {
 		txs = append(txs, tx)
 	}
-	sort.Slice(txs, func(i, j int) bool {
-		return txs[i].Fee > txs[j].Fee
-	})
+	mp.txs = make(map[string]*Transaction)
 	return txs
 }
 
-// Flush removes confirmed transactions from the mempool after a block is mined
-func (m *Mempool) Flush(confirmedTxIDs []string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+// ToMaps converts all pending transactions to the map format used by Block.
+func (mp *Mempool) ToMaps() []map[string]interface{} {
+	mp.mu.RLock()
+	defer mp.mu.RUnlock()
 
-	for _, id := range confirmedTxIDs {
-		delete(m.pending, id)
+	maps := make([]map[string]interface{}, 0, len(mp.txs))
+	for _, tx := range mp.txs {
+		maps = append(maps, tx.ToMap())
 	}
+	return maps
 }
 
-// Clear empties the entire mempool
-func (m *Mempool) Clear() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.pending = make(map[string]*Transaction)
+// Size returns the number of transactions currently in the pool.
+func (mp *Mempool) Size() int {
+	mp.mu.RLock()
+	defer mp.mu.RUnlock()
+	return len(mp.txs)
 }
 
-// Size returns number of pending transactions
-func (m *Mempool) Size() int {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return len(m.pending)
-}
-
-// Get returns a single transaction by ID
-func (m *Mempool) Get(txID string) (*Transaction, bool) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	tx, ok := m.pending[txID]
-	return tx, ok
-}
-
-// All returns all pending transactions as a slice
-func (m *Mempool) All() []*Transaction {
-	return m.GetSorted()
+// Has returns true if a transaction with the given ID is in the pool.
+func (mp *Mempool) Has(txID string) bool {
+	mp.mu.RLock()
+	defer mp.mu.RUnlock()
+	_, ok := mp.txs[txID]
+	return ok
 }
