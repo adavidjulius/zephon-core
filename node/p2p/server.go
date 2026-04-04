@@ -10,7 +10,7 @@ import (
 	"github.com/adavidjulius/zephon-core/node/core"
 )
 
-// Server manages all peer connections and chain syncing
+// Server manages all peer connections and chain syncing.
 type Server struct {
 	mu         sync.RWMutex
 	peers      map[string]*Peer
@@ -20,7 +20,7 @@ type Server struct {
 	nodeAddr   string
 }
 
-// NewServer creates a P2P server bound to the given address
+// NewServer creates a P2P server bound to the given address.
 func NewServer(listenAddr string, bc *core.Blockchain, pool *core.Mempool) *Server {
 	return &Server{
 		peers:      make(map[string]*Peer),
@@ -31,13 +31,13 @@ func NewServer(listenAddr string, bc *core.Blockchain, pool *core.Mempool) *Serv
 	}
 }
 
-// Start begins accepting inbound peer connections
+// Start begins accepting inbound peer connections.
 func (s *Server) Start() error {
 	ln, err := net.Listen("tcp", s.listenAddr)
 	if err != nil {
 		return fmt.Errorf("p2p.Start: %w", err)
 	}
-	fmt.Printf("🔗  P2P listening on %s\n", s.listenAddr)
+	fmt.Printf("P2P listening on %s\n", s.listenAddr)
 
 	go func() {
 		for {
@@ -48,16 +48,14 @@ func (s *Server) Start() error {
 			peer := NewPeer(conn)
 			s.addPeer(peer)
 			peer.Start(s.handleMessage)
-			fmt.Printf("🤝  Inbound peer connected: %s\n", peer.Address)
-
-			// Send our version immediately
+			fmt.Printf("Inbound peer connected: %s\n", peer.Address)
 			peer.Send(s.versionMsg())
 		}
 	}()
 	return nil
 }
 
-// Connect dials an outbound peer and starts the handshake
+// Connect dials an outbound peer and starts the handshake.
 func (s *Server) Connect(addr string) error {
 	conn, err := net.DialTimeout("tcp", addr, 10*time.Second)
 	if err != nil {
@@ -66,34 +64,31 @@ func (s *Server) Connect(addr string) error {
 	peer := NewPeer(conn)
 	s.addPeer(peer)
 	peer.Start(s.handleMessage)
-	fmt.Printf("🤝  Outbound peer connected: %s\n", addr)
-
-	// Handshake — share our chain height
+	fmt.Printf("Outbound peer connected: %s\n", addr)
 	peer.Send(s.versionMsg())
 	return nil
 }
 
-// BroadcastBlock sends a newly mined block to all connected peers
+// BroadcastBlock sends a newly mined block to all connected peers.
 func (s *Server) BroadcastBlock(b *core.Block) {
 	msg := Message{Type: MsgBlock, Payload: BlockPayload{Block: b}}
 	s.broadcast(msg)
 }
 
-// BroadcastTx sends a new transaction to all connected peers
+// BroadcastTx sends a new transaction to all connected peers.
 func (s *Server) BroadcastTx(tx *core.Transaction) {
 	msg := Message{Type: MsgTx, Payload: TxPayload{Tx: tx}}
 	s.broadcast(msg)
 }
 
-// PeerCount returns number of connected peers
+// PeerCount returns number of connected peers.
 func (s *Server) PeerCount() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return len(s.peers)
 }
 
-// --- internal ---
-
+// handleMessage routes incoming messages to the correct handler.
 func (s *Server) handleMessage(peer *Peer, msg Message) {
 	switch msg.Type {
 
@@ -101,9 +96,8 @@ func (s *Server) handleMessage(peer *Peer, msg Message) {
 		var v VersionPayload
 		remarshal(msg.Payload, &v)
 		peer.Height = v.Height
-		fmt.Printf("📡  Peer %s height: %d\n", peer.Address, v.Height)
+		fmt.Printf("Peer %s height: %d\n", peer.Address, v.Height)
 
-		// If peer is ahead of us, request their blocks
 		if v.Height > s.bc.Height() {
 			peer.Send(Message{
 				Type: MsgGetBlocks,
@@ -138,15 +132,18 @@ func (s *Server) handleMessage(peer *Peer, msg Message) {
 		if bp.Block == nil {
 			return
 		}
-		// Only accept if it extends our chain and is valid
-		if int(bp.Block.Index) == s.bc.Height() && bp.Block.IsValid() {
-			latest := s.bc.LatestBlock()
-			if bp.Block.PrevHash == latest.Hash {
-				s.bc.Chain = append(s.bc.Chain, bp.Block)
-				fmt.Printf("📥  Synced block #%d from %s\n", bp.Block.Index, peer.Address)
-				// Relay to other peers
-				s.broadcastExcept(Message{Type: MsgBlock, Payload: bp}, peer.Address)
-			}
+		// Validate before touching the chain
+		latest := s.bc.LatestBlock()
+		if int(bp.Block.Index) == s.bc.Height() &&
+			bp.Block.IsValid() &&
+			bp.Block.PrevHash == latest.Hash {
+
+			// BUG FIX: original code wrote s.bc.Chain = append(...)
+			// directly, bypassing the mutex in Blockchain.
+			// AppendSyncedBlock() acquires the lock safely.
+			s.bc.AppendSyncedBlock(bp.Block)
+			fmt.Printf("Synced block #%d from %s\n", bp.Block.Index, peer.Address)
+			s.broadcastExcept(Message{Type: MsgBlock, Payload: bp}, peer.Address)
 		}
 
 	case MsgTx:
@@ -156,7 +153,7 @@ func (s *Server) handleMessage(peer *Peer, msg Message) {
 			return
 		}
 		if err := s.pool.Add(tp.Tx); err == nil {
-			fmt.Printf("📥  Received tx %s from %s\n", tp.Tx.TxID[:8], peer.Address)
+			fmt.Printf("Received tx %s from %s\n", tp.Tx.TxID[:8], peer.Address)
 			s.broadcastExcept(Message{Type: MsgTx, Payload: tp}, peer.Address)
 		}
 
@@ -200,7 +197,7 @@ func (s *Server) versionMsg() Message {
 	}
 }
 
-// remarshal re-encodes an interface{} payload into a typed struct
+// remarshal re-encodes an interface{} payload into a typed struct.
 func remarshal(src interface{}, dst interface{}) {
 	b, _ := json.Marshal(src)
 	json.Unmarshal(b, dst)
