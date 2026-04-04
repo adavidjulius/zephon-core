@@ -6,38 +6,9 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
-	"golang.org/x/crypto/blake2b"
-	"golang.org/x/crypto/sha3"
 )
 
-// ── Zephon-369: 369-bit hash (SHA3-512 + BLAKE2b-512 + XOR) ──────────────────
-func Zephon369(data []byte) []byte {
-	h1 := sha3.New512()
-	h1.Write(data)
-	r1 := h1.Sum(nil)
-	h2, err := blake2b.New512(r1[:32])
-	if err != nil {
-		h2 = sha3.New512()
-	}
-	h2.Write(data)
-	r2 := h2.Sum(nil)
-	mixed := make([]byte, 64)
-	for i := 0; i < 64; i++ {
-		mixed[i] = r1[i] ^ r2[i]
-	}
-	digest := make([]byte, 47)
-	copy(digest[:46], mixed[:46])
-	digest[46] = (mixed[46] >> 7) & 0x01
-	return digest
-}
-
-func Zephon369Hex(data []byte) string {
-	d := Zephon369(data)
-	return hex.EncodeToString(d[:46]) + fmt.Sprintf("%d", d[46])
-}
-
-// ── Block ─────────────────────────────────────────────────────────────────────
+// Block is a single block in the Zephon (ZPH) chain.
 type Block struct {
 	Index        uint64                   `json:"index"`
 	Timestamp    int64                    `json:"timestamp"`
@@ -50,6 +21,7 @@ type Block struct {
 	HashAlgo     string                   `json:"hash_algo"`
 }
 
+// NewBlock creates an unmined block — call Mine() after to satisfy PoW.
 func NewBlock(index uint64, txs []map[string]interface{}, prevHash string, difficulty int) *Block {
 	b := &Block{
 		Index:        index,
@@ -65,37 +37,45 @@ func NewBlock(index uint64, txs []map[string]interface{}, prevHash string, diffi
 	return b
 }
 
-// ComputeHash — uses Zephon-369
+// ComputeHash produces the Zephon-369 hash of this block's header fields.
 func (b *Block) ComputeHash() string {
 	record := fmt.Sprintf("%d|%d|%s|%s|%d|%d",
 		b.Index, b.Timestamp, b.PrevHash, b.MerkleRoot, b.Difficulty, b.Nonce)
 	return Zephon369Hex([]byte(record))
 }
 
-// ComputeMerkleRoot — uses Zephon-369
+// ComputeMerkleRoot builds a Merkle tree from all transactions using Zephon-369.
+// Empty block → hash of the string "empty".
 func (b *Block) ComputeMerkleRoot() string {
 	if len(b.Transactions) == 0 {
 		return Zephon369Hex([]byte("empty"))
 	}
-	hashes := make([][]byte, len(b.Transactions))
+
+	// Leaf nodes — hash each transaction
+	hashes := make([]Zephon369Digest, len(b.Transactions))
 	for i, tx := range b.Transactions {
 		data, _ := json.Marshal(tx)
 		hashes[i] = Zephon369(data)
 	}
+
+	// Walk up the tree — combine pairs until one root remains
 	for len(hashes) > 1 {
 		if len(hashes)%2 != 0 {
-			hashes = append(hashes, hashes[len(hashes)-1])
+			hashes = append(hashes, hashes[len(hashes)-1]) // duplicate last if odd
 		}
-		var next [][]byte
+		next := make([]Zephon369Digest, len(hashes)/2)
 		for i := 0; i < len(hashes); i += 2 {
-			combined := append(hashes[i], hashes[i+1]...)
-			next = append(next, Zephon369(combined))
+			combined := append(hashes[i][:], hashes[i+1][:]...)
+			next[i/2] = Zephon369(combined)
 		}
 		hashes = next
 	}
-	return hex.EncodeToString(hashes[0][:46]) + fmt.Sprintf("%d", hashes[0][46])
+
+	root := hashes[0]
+	return hex.EncodeToString(root[:46]) + fmt.Sprintf("%d", root[46])
 }
 
+// Mine increments the nonce until the block hash satisfies PoW difficulty.
 func (b *Block) Mine() {
 	prefix := strings.Repeat("0", b.Difficulty)
 	for {
@@ -107,6 +87,7 @@ func (b *Block) Mine() {
 	}
 }
 
+// IsValid checks PoW, hash integrity, and merkle root integrity.
 func (b *Block) IsValid() bool {
 	prefix := strings.Repeat("0", b.Difficulty)
 	return strings.HasPrefix(b.Hash, prefix) &&
@@ -114,10 +95,12 @@ func (b *Block) IsValid() bool {
 		b.MerkleRoot == b.ComputeMerkleRoot()
 }
 
+// Serialize encodes the block to JSON bytes for storage.
 func (b *Block) Serialize() ([]byte, error) {
 	return json.Marshal(b)
 }
 
+// DeserializeBlock reconstructs a Block from JSON bytes.
 func DeserializeBlock(data []byte) (*Block, error) {
 	var b Block
 	if err := json.Unmarshal(data, &b); err != nil {
@@ -126,6 +109,7 @@ func DeserializeBlock(data []byte) (*Block, error) {
 	return &b, nil
 }
 
+// Summary returns a short human-readable description of the block.
 func (b *Block) Summary() string {
 	return fmt.Sprintf("Block #%d | %s...%s | Nonce: %d | Txns: %d",
 		b.Index,
@@ -134,6 +118,8 @@ func (b *Block) Summary() string {
 		len(b.Transactions))
 }
 
+// GenesisBlock creates the hardcoded first block of the Zephon chain.
+// PrevHash is 93 zeroes to match Zephon-369's 93-char hex output length.
 func GenesisBlock(difficulty int) *Block {
 	b := &Block{
 		Index:        0,
