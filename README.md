@@ -4,30 +4,7 @@
 
     This is proprietary software. All rights reserved. No part of this codebase may be copied, modified, or distributed without explicit written permission from the Zephon team.
 
-Table of Contents
-What is Zephon?
 
-Architecture Overview
-
-Phase 1 – Foundations
-
-Phase 2 – Mini Chain
-
-Phase 3 – Production Node
-
-Phase 4 – Ecosystem
-
-Phase 5 – Hardening
-
-Phase 6 – Launch
-
-Tech Stack
-
-Getting Started
-
-Roadmap Status
-
-License
 
 ### What is Zephon?
     Zephon is a fully independent, proprietary blockchain and cryptocurrency — not a fork, not open-source. It is engineered from first principles to be a fast, secure, and decentralized peer-to-peer digital currency, similar in architecture to Bitcoin but built entirely in-house.
