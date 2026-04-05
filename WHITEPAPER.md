@@ -312,15 +312,4 @@ Zephon is not a fork. It is not a clone. Every line of code was written specific
 
 ---
 
-## References
-
-1. Nakamoto, S. (2008). *Bitcoin: A Peer-to-Peer Electronic Cash System*
-2. Bertoni et al. (2011). *The Keccak reference* (SHA-3)
-3. Aumasson et al. (2013). *BLAKE2: simpler, smaller, fast as MD5*
-4. Johnson, Menezes, Vanstone (2001). *The Elliptic Curve Digital Signature Algorithm (ECDSA)*
-5. NIST (2022). *Post-Quantum Cryptography: CRYSTALS-Dilithium*
-6. Tesla, N. *The Significance of 3, 6, 9*
-
----
-
 *Zephon (ZPH) — Light as wind, lasting as time.*
