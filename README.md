@@ -194,10 +194,10 @@ Documentation	LaTeX, Markdown
 
 
 
-License
-© 2026 Zephon. All Rights Reserved.
+### License
+## © 2026 Zephon. All Rights Reserved.
 
-This software and all associated files, documentation, and assets are the exclusive proprietary property of the Zephon project. No part of this codebase may be reproduced, distributed, modified, sublicensed, or used in any form without prior explicit written permission from the Zephon team.
+    This software and all associated files, documentation, and assets are the exclusive proprietary property of the Zephon project. No part of this codebase may be reproduced, distributed, modified, sublicensed, or used in any form without prior explicit written permission from the Zephon team.
 
 Unauthorized copying, forking, reverse engineering, or redistribution of this software is strictly prohibited and may be subject to legal action.
 
