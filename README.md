@@ -1,7 +1,8 @@
-###Zephon — A Decentralized Digital Currency
-Zephon is a Bitcoin-inspired decentralized digital currency built from the ground up — featuring Proof-of-Work consensus, a UTXO-based transaction model, a production-ready node, and a full ecosystem of wallets, mining tools, and a block explorer.
+### Zephon — A Decentralized Digital Currency
 
-⚠️ This is proprietary software. All rights reserved. No part of this codebase may be copied, modified, or distributed without explicit written permission from the Zephon team.
+    Zephon is a Bitcoin-inspired decentralized digital currency built from the ground up — featuring Proof-of-Work consensus, a UTXO-based transaction model, a production-ready node, and a full ecosystem of wallets, mining tools, and a block explorer.
+
+    This is proprietary software. All rights reserved. No part of this codebase may be copied, modified, or distributed without explicit written permission from the Zephon team.
 
 Table of Contents
 What is Zephon?
@@ -28,8 +29,8 @@ Roadmap Status
 
 License
 
-What is Zephon?
-Zephon is a fully independent, proprietary blockchain and cryptocurrency — not a fork, not open-source. It is engineered from first principles to be a fast, secure, and decentralized peer-to-peer digital currency, similar in architecture to Bitcoin but built entirely in-house.
+### What is Zephon?
+    Zephon is a fully independent, proprietary blockchain and cryptocurrency — not a fork, not open-source. It is engineered from first principles to be a fast, secure, and decentralized peer-to-peer digital currency, similar in architecture to Bitcoin but built entirely in-house.
 
 Key principles:
 
@@ -56,7 +57,7 @@ Storage	LevelDB / RocksDB for chain state and UTXO set
 
 ![IMG_20260404_111501](https://github.com/user-attachments/assets/dbff67b1-263d-44c4-b068-7f8625661617)
 
-Phase 1 – Foundations (~2 weeks)
+### Phase 1 – Foundations (~2 weeks)
 Category: Concept / Setup
 
 Topic	Details	Tool
@@ -74,7 +75,7 @@ Internal documentation summarizing consensus design choices.
 
 ![IMG_20260404_111418](https://github.com/user-attachments/assets/f6e50c1a-e71e-4614-838c-eb7cc6a5d922)
 
-Phase 2 – Mini Chain (~3 weeks)
+### Phase 2 – Mini Chain (~3 weeks)
 Category: Core Build | Tools: Python, Flask
 
 Topic	Details	Tool
@@ -93,7 +94,7 @@ Flask REST API for internal testing.
 
 ![IMG_20260404_111339](https://github.com/user-attachments/assets/b5c37a84-3062-4e1a-80af-055579ef8e97)
 
-Phase 3 – Production Node (~6 weeks)
+### Phase 3 – Production Node (~6 weeks)
 Category: Network & Infra | Tools: Go or Rust, libp2p, LevelDB/RocksDB
 
 Topic	Details	Tool
@@ -115,7 +116,7 @@ Zephon tokenomics design document (supply cap, halving, fees).
 
 ![IMG_20260404_111218](https://github.com/user-attachments/assets/c81dd2f0-0d1c-4386-b2a2-f6c873d236d7)
 
-Phase 4 – Ecosystem (~4 weeks)
+### Phase 4 – Ecosystem (~4 weeks)
 Category: Ecosystem | Tools: Go/Rust CLI, React + TypeScript, Go + Redis, LaTeX/Markdown
 
 Topic	Details	Tool
@@ -138,7 +139,7 @@ Official Zephon Whitepaper (PDF + Markdown).
 
 ![IMG_20260404_111606](https://github.com/user-attachments/assets/ea4262b7-939c-4030-8de2-1f615f193114)
 
-Phase 5 – Hardening (~3 weeks)
+### Phase 5 – Hardening (~3 weeks)
 Category: Hardening | Tools: Audit tools, Docker/VMs, Go test / cargo test
 
 Topic	Details	Method
@@ -158,7 +159,7 @@ Test suite with fuzzing and >80% coverage.
 
 ![IMG_20260404_111251](https://github.com/user-attachments/assets/73b62c3a-4d50-4fef-9321-8ae95536476b)
 
-Phase 6 – Launch (~2 weeks)
+### Phase 6 – Launch (~2 weeks)
 Category: Launch | Tools: Mainnet nodes, Linux + Docker, Community
 
 Topic	Details	Tool
