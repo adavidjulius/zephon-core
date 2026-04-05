@@ -1,4 +1,4 @@
-Zephon — A Decentralized Digital Currency
+###Zephon — A Decentralized Digital Currency
 Zephon is a Bitcoin-inspired decentralized digital currency built from the ground up — featuring Proof-of-Work consensus, a UTXO-based transaction model, a production-ready node, and a full ecosystem of wallets, mining tools, and a block explorer.
 
 ⚠️ This is proprietary software. All rights reserved. No part of this codebase may be copied, modified, or distributed without explicit written permission from the Zephon team.
