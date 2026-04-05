@@ -8,22 +8,19 @@ import (
 
 	"github.com/adavidjulius/zephon-core/node/core"
 	"github.com/adavidjulius/zephon-core/node/mining"
+	"github.com/adavidjulius/zephon-core/node/p2p"
 )
 
 type Server struct {
 	bc    *core.Blockchain
 	pool  *core.Mempool
 	miner *mining.Miner
+	p2p   *p2p.Server
 	addr  string
 }
 
-func NewServer(bc *core.Blockchain, pool *core.Mempool, miner *mining.Miner, port int) *Server {
-	return &Server{
-		bc:    bc,
-		pool:  pool,
-		miner: miner,
-		addr:  fmt.Sprintf(":%d", port),
-	}
+func NewServer(bc *core.Blockchain, pool *core.Mempool, miner *mining.Miner, p2pServer *p2p.Server, port int) *Server {
+	return &Server{bc: bc, pool: pool, miner: miner, p2p: p2pServer, addr: fmt.Sprintf(":%d", port)}
 }
 
 func (s *Server) Start() error {
@@ -42,12 +39,9 @@ func (s *Server) Start() error {
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	latest := s.bc.LatestBlock()
 	respond(w, map[string]interface{}{
-		"chain":       "Zephon",
-		"ticker":      "ZPH",
-		"height":      s.bc.Height(),
-		"difficulty":  latest.Difficulty,
-		"latest_hash": latest.Hash,
-		"mempool_txs": s.pool.Size(),
+		"chain": "Zephon", "ticker": "ZPH",
+		"height": s.bc.Height(), "difficulty": latest.Difficulty,
+		"latest_hash": latest.Hash, "mempool_txs": s.pool.Size(),
 	})
 }
 
@@ -70,76 +64,41 @@ func (s *Server) handleGetBlocks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGetBlock(w http.ResponseWriter, r *http.Request) {
-	indexStr := r.URL.Path[len("/block/"):]
-	index, err := strconv.Atoi(indexStr)
-	if err != nil {
-		respondError(w, "invalid block index", http.StatusBadRequest)
-		return
-	}
+	index, err := strconv.Atoi(r.URL.Path[len("/block/"):])
+	if err != nil { respondError(w, "invalid block index", http.StatusBadRequest); return }
 	b, err := s.bc.GetBlock(index)
-	if err != nil {
-		respondError(w, err.Error(), http.StatusNotFound)
-		return
-	}
+	if err != nil { respondError(w, err.Error(), http.StatusNotFound); return }
 	respond(w, b)
 }
 
 func (s *Server) handleGetBalance(w http.ResponseWriter, r *http.Request) {
 	address := r.URL.Path[len("/balance/"):]
-	if !core.ValidateAddress(address) {
-		respondError(w, "invalid ZPH address", http.StatusBadRequest)
-		return
-	}
-	respond(w, map[string]interface{}{
-		"address": address,
-		"balance": s.bc.GetBalance(address),
-		"ticker":  "ZPH",
-	})
+	if !core.ValidateAddress(address) { respondError(w, "invalid ZPH address", http.StatusBadRequest); return }
+	respond(w, map[string]interface{}{"address": address, "balance": s.bc.GetBalance(address), "ticker": "ZPH"})
 }
 
 func (s *Server) handleMempool(w http.ResponseWriter, r *http.Request) {
-	respond(w, map[string]interface{}{
-		"size": s.pool.Size(),
-		"txs":  s.pool.ToMaps(),
-	})
+	respond(w, map[string]interface{}{"size": s.pool.Size(), "txs": s.pool.ToMaps()})
 }
 
 func (s *Server) handleSendTx(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		respondError(w, "POST required", http.StatusMethodNotAllowed)
-		return
-	}
+	if r.Method != http.MethodPost { respondError(w, "POST required", http.StatusMethodNotAllowed); return }
 	var tx core.Transaction
 	if err := json.NewDecoder(r.Body).Decode(&tx); err != nil {
-		respondError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
-		return
+		respondError(w, "invalid JSON: "+err.Error(), http.StatusBadRequest); return
 	}
-	if !tx.IsValid() {
-		respondError(w, "invalid transaction signature", http.StatusBadRequest)
-		return
-	}
-	if err := s.pool.Add(&tx); err != nil {
-		respondError(w, err.Error(), http.StatusConflict)
-		return
-	}
+	if !tx.IsValid() { respondError(w, "invalid transaction signature", http.StatusBadRequest); return }
+	if err := s.pool.Add(&tx); err != nil { respondError(w, err.Error(), http.StatusConflict); return }
+	if s.p2p != nil { s.p2p.BroadcastTx(&tx) }
 	respond(w, map[string]interface{}{"status": "accepted", "tx_id": tx.TxID})
 }
 
 func (s *Server) handleMine(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		respondError(w, "POST required", http.StatusMethodNotAllowed)
-		return
-	}
+	if r.Method != http.MethodPost { respondError(w, "POST required", http.StatusMethodNotAllowed); return }
 	block, err := s.miner.MineBlock()
-	if err != nil {
-		respondError(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	respond(w, map[string]interface{}{
-		"status": "mined",
-		"block":  block.Summary(),
-		"height": s.bc.Height(),
-	})
+	if err != nil { respondError(w, err.Error(), http.StatusInternalServerError); return }
+	if s.p2p != nil { s.p2p.BroadcastBlock(block) }
+	respond(w, map[string]interface{}{"status": "mined", "block": block.Summary(), "height": s.bc.Height()})
 }
 
 func respond(w http.ResponseWriter, payload interface{}) {
