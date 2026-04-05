@@ -1,596 +1,340 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zephon Explorer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:        #0a0c0f;
-    --surface:   #111318;
-    --surface2:  #181c24;
-    --border:    rgba(255,255,255,0.07);
-    --text:      #e2e4e9;
-    --muted:     #6b7280;
-    --faint:     #374151;
-    --accent:    #4ade80;
-    --accent2:   #22d3ee;
-    --gold:      #fbbf24;
-    --red:       #f87171;
-    --radius:    10px;
-    --font-mono: 'JetBrains Mono', monospace;
-    --font-body: 'Inter', sans-serif;
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7b6ef6;
+    --accent2: #4ecdc4;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --green: #4ecdc4;
+    --red: #ff6b6b;
+    --font: 'SF Mono', 'Fira Code', monospace;
   }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: var(--font-body);
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100dvh;
-    font-size: 14px;
-    line-height: 1.6;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; min-height: 100vh; }
 
-  /* ── NAV ── */
-  nav {
-    position: sticky; top: 0; z-index: 100;
-    display: flex; align-items: center; gap: 16px;
-    padding: 0 24px; height: 56px;
-    background: rgba(10,12,15,0.92);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-  }
-  .logo {
-    display: flex; align-items: center; gap: 10px;
-    font-family: var(--font-mono); font-size: 16px; font-weight: 700;
-    color: var(--accent); text-decoration: none; flex-shrink: 0;
-  }
-  .logo svg { width: 28px; height: 28px; }
-  .search-bar {
-    flex: 1; max-width: 520px; margin: 0 auto;
-    position: relative;
-  }
-  .search-bar input {
-    width: 100%; padding: 8px 40px 8px 14px;
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 8px; color: var(--text); font-family: var(--font-mono);
-    font-size: 12px; outline: none;
-    transition: border-color 180ms;
-  }
-  .search-bar input:focus { border-color: var(--accent2); }
-  .search-bar input::placeholder { color: var(--muted); }
-  .search-bar button {
-    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer; color: var(--muted);
-    padding: 2px;
-  }
-  .search-bar button:hover { color: var(--accent2); }
-  .nav-pill {
-    padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
-    cursor: pointer; border: none; background: var(--surface2);
-    color: var(--muted); transition: all 180ms;
-  }
-  .nav-pill.active, .nav-pill:hover { background: var(--accent); color: #000; }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; animation: pulse 2s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  /* Header */
+  header { border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; }
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--text); }
+  .logo-ticker { font-size: 11px; color: var(--accent2); margin-left: 4px; }
+  .node-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-  /* ── LAYOUT ── */
-  .main { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+  /* Stats bar */
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+  .stat { background: var(--surface); padding: 16px 24px; }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -.01em; }
+  .stat-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
 
-  /* ── STATS ROW ── */
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 12px; margin-bottom: 28px;
-  }
-  .stat-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 16px;
-  }
-  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
-  .stat-value { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--text); }
-  .stat-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .accent-green { color: var(--accent); }
-  .accent-cyan  { color: var(--accent2); }
-  .accent-gold  { color: var(--gold); }
-  .accent-red   { color: var(--red); }
+  /* Layout */
+  .main { display: grid; grid-template-columns: 1fr 360px; gap: 0; height: calc(100vh - 56px - 73px); overflow: hidden; }
+  .panel { overflow-y: auto; border-right: 1px solid var(--border); }
+  .panel-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 10; }
+  .panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .refresh-btn { font-size: 10px; color: var(--accent); cursor: pointer; background: none; border: none; font-family: var(--font); padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+  .refresh-btn:hover { background: var(--surface2); }
 
-  /* ── SECTION HEADER ── */
-  .section-header {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 12px;
-  }
-  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .section-action { font-size: 12px; color: var(--accent2); cursor: pointer; background: none; border: none; padding: 0; }
-  .section-action:hover { text-decoration: underline; }
-
-  /* ── PANELS ── */
-  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
-  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
-
-  .panel {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); overflow: hidden;
-  }
-
-  /* ── BLOCK LIST ── */
-  .block-item {
-    display: grid; grid-template-columns: 48px 1fr auto;
-    align-items: center; gap: 12px;
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    cursor: pointer; transition: background 150ms;
-  }
-  .block-item:last-child { border-bottom: none; }
+  /* Block list */
+  .block-item { padding: 14px 20px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .1s; display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
   .block-item:hover { background: var(--surface2); }
-  .block-num {
-    width: 44px; height: 44px; border-radius: 8px;
-    background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.2);
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
-    color: var(--accent); flex-shrink: 0;
-  }
-  .block-hash { font-family: var(--font-mono); font-size: 12px; color: var(--accent2); }
-  .block-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .block-txcount {
-    font-family: var(--font-mono); font-size: 11px;
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 4px; padding: 2px 8px; color: var(--muted); white-space: nowrap;
-  }
+  .block-item.active { background: var(--surface2); border-left: 2px solid var(--accent); }
+  .block-num { font-size: 18px; font-weight: 600; color: var(--accent); }
+  .block-hash { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--font); }
+  .block-meta { text-align: right; }
+  .block-txcount { font-size: 11px; color: var(--accent2); }
+  .block-nonce { font-size: 10px; color: var(--muted); margin-top: 2px; }
 
-  /* ── TX LIST ── */
-  .tx-item {
-    display: grid; grid-template-columns: 1fr auto;
-    align-items: center; gap: 12px;
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    cursor: pointer; transition: background 150ms;
-  }
-  .tx-item:last-child { border-bottom: none; }
-  .tx-item:hover { background: var(--surface2); }
-  .tx-id { font-family: var(--font-mono); font-size: 12px; color: var(--accent2); }
-  .tx-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .tx-amount {
-    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
-    color: var(--accent); text-align: right; white-space: nowrap;
-  }
-  .tx-coinbase {
-    font-size: 10px; color: var(--gold); background: rgba(251,191,36,0.1);
-    border: 1px solid rgba(251,191,36,0.2); border-radius: 3px;
-    padding: 1px 5px; margin-left: 6px; vertical-align: middle;
-  }
+  /* Detail panel */
+  .detail { background: var(--surface); overflow-y: auto; }
+  .detail-empty { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--muted); font-size: 12px; }
+  .detail-section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .detail-section-title { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; }
+  .field-label { font-size: 10px; color: var(--muted); }
+  .field-value { font-size: 12px; color: var(--text); word-break: break-all; line-height: 1.5; }
+  .field-value.accent { color: var(--accent); }
+  .field-value.green { color: var(--green); }
+  .badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .badge.pow { border-color: var(--accent); color: var(--accent); }
 
-  /* ── DETAIL MODAL ── */
-  .modal-overlay {
-    display: none; position: fixed; inset: 0; z-index: 200;
-    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
-    align-items: center; justify-content: center; padding: 20px;
-  }
-  .modal-overlay.open { display: flex; }
-  .modal {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 14px; width: 100%; max-width: 640px;
-    max-height: 80vh; overflow-y: auto; padding: 24px;
-  }
-  .modal-header {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 20px;
-  }
-  .modal-title { font-size: 16px; font-weight: 600; }
-  .modal-close {
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 6px; padding: 4px 10px; cursor: pointer;
-    color: var(--muted); font-size: 12px;
-  }
-  .modal-close:hover { color: var(--text); }
-  .kv-row {
-    display: grid; grid-template-columns: 140px 1fr;
-    gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);
-    font-size: 12px;
-  }
-  .kv-row:last-child { border-bottom: none; }
-  .kv-key { color: var(--muted); font-weight: 500; align-self: start; padding-top: 1px; }
-  .kv-val { font-family: var(--font-mono); color: var(--text); word-break: break-all; }
-  .badge {
-    display: inline-block; padding: 1px 7px; border-radius: 4px;
-    font-size: 10px; font-weight: 600; text-transform: uppercase;
-  }
-  .badge-green { background: rgba(74,222,128,0.12); color: var(--accent); border: 1px solid rgba(74,222,128,0.2); }
-  .badge-gold  { background: rgba(251,191,36,0.12); color: var(--gold);   border: 1px solid rgba(251,191,36,0.2); }
-  .badge-cyan  { background: rgba(34,211,238,0.12); color: var(--accent2); border: 1px solid rgba(34,211,238,0.2); }
+  /* Tx list */
+  .tx-item { padding: 12px 20px; border-bottom: 1px solid var(--border); }
+  .tx-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .tx-id { font-size: 10px; color: var(--muted); }
+  .tx-amount { font-size: 13px; font-weight: 600; color: var(--accent2); }
+  .tx-flow { display: flex; flex-direction: column; gap: 3px; }
+  .tx-addr { font-size: 10px; color: var(--muted); }
+  .tx-addr span { color: var(--text); }
+  .coinbase-badge { font-size: 9px; padding: 1px 5px; background: rgba(123,110,246,.15); border: 1px solid var(--accent); color: var(--accent); border-radius: 3px; }
 
-  /* ── MINE BUTTON ── */
-  .mine-btn {
-    padding: 9px 20px; border-radius: 8px;
-    background: linear-gradient(135deg, #16a34a, #059669);
-    color: #fff; font-weight: 600; font-size: 13px;
-    border: none; cursor: pointer; transition: opacity 200ms;
-    display: flex; align-items: center; gap: 7px;
-  }
-  .mine-btn:hover { opacity: 0.85; }
-  .mine-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  /* Search */
+  .search-bar { padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .search-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 7px 12px; color: var(--text); font-family: var(--font); font-size: 12px; outline: none; }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
 
-  /* ── EMPTY STATE ── */
-  .empty { padding: 32px; text-align: center; color: var(--muted); font-size: 13px; }
+  /* Mempool tab */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 20px; font-size: 11px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-  /* ── TOAST ── */
-  .toast {
-    position: fixed; bottom: 24px; right: 24px; z-index: 999;
-    background: var(--surface2); border: 1px solid var(--accent);
-    color: var(--accent); border-radius: 8px;
-    padding: 10px 18px; font-size: 13px; font-weight: 500;
-    transform: translateY(80px); opacity: 0;
-    transition: all 300ms cubic-bezier(0.16,1,0.3,1);
-  }
-  .toast.show { transform: translateY(0); opacity: 1; }
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
-  /* ── SEARCH RESULT ── */
-  #search-result {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 0; margin-bottom: 20px;
-    display: none;
-  }
-  #search-result.open { display: block; }
-
-  /* ── NODE URL ── */
-  .node-url-bar {
-    display: flex; align-items: center; gap: 8px;
-    margin-bottom: 20px;
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 14px; font-size: 12px;
-  }
-  .node-url-bar span { color: var(--muted); }
-  .node-url-bar input {
-    flex: 1; background: none; border: none; outline: none;
-    font-family: var(--font-mono); font-size: 12px; color: var(--accent2);
-  }
-  .node-url-btn {
-    padding: 4px 12px; border-radius: 5px; font-size: 11px; font-weight: 600;
-    background: var(--surface); border: 1px solid var(--border);
-    color: var(--text); cursor: pointer;
-  }
-  .node-url-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .loading { padding: 20px; text-align: center; color: var(--muted); font-size: 11px; }
+  .error-msg { padding: 12px 20px; color: var(--red); font-size: 11px; }
 </style>
 </head>
 <body>
 
-<!-- NAV -->
-<nav>
-  <a class="logo" href="#">
-    <svg viewBox="0 0 28 28" fill="none">
-      <polygon points="14,2 26,9 26,21 14,28 2,21 2,9" stroke="#4ade80" stroke-width="1.5" fill="rgba(74,222,128,0.06)"/>
-      <polygon points="14,7 21,11 21,19 14,23 7,19 7,11" stroke="#4ade80" stroke-width="1" fill="rgba(74,222,128,0.1)"/>
-      <circle cx="14" cy="14" r="2.5" fill="#4ade80"/>
-    </svg>
-    ZEPHON
-  </a>
-
-  <div class="search-bar">
-    <input type="text" id="search-input" placeholder="Search block # or tx hash..." />
-    <button onclick="doSearch()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    </button>
+<header>
+  <div class="logo">
+    <div class="logo-mark">Z</div>
+    <span class="logo-text">Zephon Explorer <span class="logo-ticker">ZPH</span></span>
   </div>
+  <div class="node-status">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">connecting...</span>
+  </div>
+</header>
 
-  <button class="nav-pill active" onclick="showTab('dashboard')">Dashboard</button>
-  <button class="nav-pill" onclick="showTab('blocks')">Blocks</button>
-  <button class="nav-pill" onclick="showTab('mempool')">Mempool</button>
-  <div class="status-dot" title="Node online"></div>
-</nav>
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-label">Height</div>
+    <div class="stat-value" id="stat-height">—</div>
+    <div class="stat-sub">blocks</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Difficulty</div>
+    <div class="stat-value" id="stat-diff">—</div>
+    <div class="stat-sub">leading zeroes</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Mempool</div>
+    <div class="stat-value" id="stat-mempool">—</div>
+    <div class="stat-sub">pending txs</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Latest hash</div>
+    <div class="stat-value" id="stat-hash" style="font-size:11px;margin-top:6px;">—</div>
+    <div class="stat-sub">Zephon-369</div>
+  </div>
+</div>
 
 <div class="main">
-
-  <!-- NODE URL BAR -->
-  <div class="node-url-bar">
-    <span>Node RPC:</span>
-    <input type="text" id="node-url" value="http://localhost:8332" />
-    <button class="node-url-btn" onclick="setNodeUrl()">Connect</button>
+  <!-- Left: block list -->
+  <div class="panel" id="block-panel">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('blocks')">Blocks</div>
+      <div class="tab" onclick="switchTab('mempool')">Mempool</div>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" id="search" placeholder="Search block # or hash..." oninput="onSearch(this.value)">
+    </div>
+    <div id="block-list"></div>
+    <div id="mempool-list" style="display:none"></div>
   </div>
 
-  <!-- SEARCH RESULT -->
-  <div id="search-result"></div>
-
-  <!-- DASHBOARD TAB -->
-  <div id="tab-dashboard">
-    <div class="stats-grid" id="stats-grid">
-      <div class="stat-card"><div class="stat-label">Block Height</div><div class="stat-value accent-green" id="s-height">—</div><div class="stat-sub">blocks confirmed</div></div>
-      <div class="stat-card"><div class="stat-label">Difficulty</div><div class="stat-value accent-cyan" id="s-diff">—</div><div class="stat-sub">leading zeroes required</div></div>
-      <div class="stat-card"><div class="stat-label">Mempool</div><div class="stat-value accent-gold" id="s-mempool">—</div><div class="stat-sub">pending transactions</div></div>
-      <div class="stat-card"><div class="stat-label">Block Reward</div><div class="stat-value accent-green" id="s-reward">—</div><div class="stat-sub">ZPH per block</div></div>
-      <div class="stat-card"><div class="stat-label">Latest Hash</div><div class="stat-value" style="font-size:11px;font-family:var(--font-mono)" id="s-hash">—</div><div class="stat-sub">best block</div></div>
+  <!-- Right: detail -->
+  <div class="detail" id="detail-panel">
+    <div class="panel-header">
+      <span class="panel-title" id="detail-title">Select a block</span>
     </div>
-
-    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;gap:10px;">
-      <button class="mine-btn" id="mine-btn" onclick="mineBlock()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m14.5 12.5-8 8"/><path d="M16 3l5 5-3.5 3.5-5-5z"/><path d="m13 6-3.5 3.5"/></svg>
-        Mine Block
-      </button>
-      <button class="mine-btn" style="background:linear-gradient(135deg,#0e7490,#0369a1)" onclick="loadAll()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
-        Refresh
-      </button>
+    <div id="detail-content">
+      <div class="detail-empty">Click a block to inspect it</div>
     </div>
-
-    <div class="two-col">
-      <div>
-        <div class="section-header">
-          <span class="section-title">Recent Blocks</span>
-          <button class="section-action" onclick="showTab('blocks')">View all →</button>
-        </div>
-        <div class="panel" id="recent-blocks"><div class="empty">Loading...</div></div>
-      </div>
-      <div>
-        <div class="section-header">
-          <span class="section-title">Recent Transactions</span>
-          <button class="section-action" onclick="showTab('mempool')">Mempool →</button>
-        </div>
-        <div class="panel" id="recent-txs"><div class="empty">Loading...</div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- BLOCKS TAB -->
-  <div id="tab-blocks" style="display:none">
-    <div class="section-header">
-      <span class="section-title">All Blocks</span>
-      <span id="block-count" class="stat-sub"></span>
-    </div>
-    <div class="panel" id="all-blocks"><div class="empty">Loading...</div></div>
-  </div>
-
-  <!-- MEMPOOL TAB -->
-  <div id="tab-mempool" style="display:none">
-    <div class="section-header">
-      <span class="section-title">Mempool — Pending Transactions</span>
-      <span id="mempool-count" class="stat-sub"></span>
-    </div>
-    <div class="panel" id="mempool-panel"><div class="empty">No pending transactions</div></div>
-  </div>
-
-</div>
-
-<!-- MODAL -->
-<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title" id="modal-title">Block Details</span>
-      <button class="modal-close" onclick="closeModal()">✕ Close</button>
-    </div>
-    <div id="modal-body"></div>
   </div>
 </div>
-
-<!-- TOAST -->
-<div class="toast" id="toast"></div>
 
 <script>
-let NODE = 'http://localhost:8332';
+const NODE = 'http://localhost:8332'
+let allBlocks = []
+let activeTab = 'blocks'
+let selectedIndex = null
+let refreshTimer = null
 
-function setNodeUrl() {
-  NODE = document.getElementById('node-url').value.replace(/\/$/, '');
-  loadAll();
-  toast('Connected to ' + NODE);
-}
+// ── Fetch ─────────────────────────────────────────────────────────────────────
 
-async function api(path, method='GET', body=null) {
-  const opts = { method, headers: { 'Content-Type': 'application/json' } };
-  if (body) opts.body = JSON.stringify(body);
+async function fetchStatus() {
   try {
-    const r = await fetch(NODE + path, opts);
-    return await r.json();
+    const r = await fetch(NODE + '/status')
+    const d = await r.json()
+    document.getElementById('stat-height').textContent   = d.height
+    document.getElementById('stat-diff').textContent     = d.difficulty
+    document.getElementById('stat-mempool').textContent  = d.mempool_txs
+    document.getElementById('stat-hash').textContent     = d.latest_hash.slice(0,16)+'...'
+    document.getElementById('status-dot').style.background = '#4ecdc4'
+    document.getElementById('status-text').textContent   = 'node online · ' + NODE
+    return d
   } catch(e) {
-    return null;
+    document.getElementById('status-dot').style.background = '#ff6b6b'
+    document.getElementById('status-text').textContent = 'node offline'
   }
 }
 
-function toast(msg, dur=3000) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), dur);
-}
-
-function showTab(name) {
-  ['dashboard','blocks','mempool'].forEach(t => {
-    document.getElementById('tab-'+t).style.display = t===name ? '' : 'none';
-  });
-  document.querySelectorAll('.nav-pill').forEach((btn,i) => {
-    btn.classList.toggle('active', ['dashboard','blocks','mempool'][i]===name);
-  });
-  if (name === 'blocks') loadAllBlocks();
-  if (name === 'mempool') loadMempool();
-}
-
-function truncHash(h, n=8) {
-  if (!h || h.length < n*2) return h;
-  return h.slice(0,n) + '...' + h.slice(-4);
-}
-
-function timeAgo(nanoTs) {
-  const ms = nanoTs > 1e15 ? nanoTs/1e6 : nanoTs*1000;
-  const diff = (Date.now() - ms) / 1000;
-  if (diff < 5)   return 'just now';
-  if (diff < 60)  return Math.floor(diff) + 's ago';
-  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
-  return Math.floor(diff/3600) + 'h ago';
-}
-
-async function loadStatus() {
-  const s = await api('/status');
-  if (!s) return;
-  document.getElementById('s-height').textContent  = s.height;
-  document.getElementById('s-diff').textContent    = s.difficulty;
-  document.getElementById('s-mempool').textContent = s.mempool;
-  document.getElementById('s-reward').textContent  = s.reward + ' ZPH';
-  document.getElementById('s-hash').textContent    = truncHash(s.latest, 10);
-}
-
-async function loadRecentBlocks() {
-  const data = await api('/blocks?limit=6');
-  const el   = document.getElementById('recent-blocks');
-  if (!data || !data.blocks || data.blocks.length === 0) {
-    el.innerHTML = '<div class="empty">No blocks yet</div>'; return;
+async function fetchBlocks(limit=50) {
+  try {
+    const r = await fetch(`${NODE}/blocks?limit=${limit}`)
+    const d = await r.json()
+    allBlocks = (d.blocks || []).reverse()
+    renderBlockList(allBlocks)
+  } catch(e) {
+    document.getElementById('block-list').innerHTML =
+      `<div class="error-msg">Cannot reach node at ${NODE}.<br>Make sure your node is running.</div>`
   }
-  el.innerHTML = data.blocks.slice(0,6).map(b => blockRow(b)).join('');
 }
 
-async function loadRecentTxs() {
-  const data = await api('/blocks?limit=4');
-  const el   = document.getElementById('recent-txs');
-  if (!data || !data.blocks) { el.innerHTML = '<div class="empty">No transactions</div>'; return; }
-  const txs = [];
-  for (const b of data.blocks) {
-    for (const tx of (b.transactions || [])) {
-      txs.push(tx);
-      if (txs.length >= 8) break;
-    }
-    if (txs.length >= 8) break;
+async function fetchMempool() {
+  try {
+    const r = await fetch(NODE + '/mempool')
+    const d = await r.json()
+    renderMempool(d.txs || [])
+  } catch(e) {}
+}
+
+async function fetchBlock(index) {
+  const r = await fetch(`${NODE}/block/${index}`)
+  return await r.json()
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+
+function renderBlockList(blocks) {
+  const el = document.getElementById('block-list')
+  if (!blocks.length) {
+    el.innerHTML = '<div class="loading">No blocks found</div>'
+    return
   }
-  if (txs.length === 0) { el.innerHTML = '<div class="empty">No transactions yet</div>'; return; }
-  el.innerHTML = txs.map(tx => txRow(tx)).join('');
-}
-
-async function loadAllBlocks() {
-  const data = await api('/blocks?limit=100');
-  const el   = document.getElementById('all-blocks');
-  if (!data || !data.blocks || data.blocks.length === 0) {
-    el.innerHTML = '<div class="empty">No blocks yet</div>'; return;
-  }
-  document.getElementById('block-count').textContent = data.blocks.length + ' blocks';
-  el.innerHTML = data.blocks.map(b => blockRow(b)).join('');
-}
-
-async function loadMempool() {
-  const data = await api('/mempool');
-  const el   = document.getElementById('mempool-panel');
-  if (!data || data.count === 0) {
-    document.getElementById('mempool-count').textContent = '0 pending';
-    el.innerHTML = '<div class="empty">✓ Mempool is empty</div>'; return;
-  }
-  document.getElementById('mempool-count').textContent = data.count + ' pending';
-  el.innerHTML = data.transactions.map(tx => txRow(tx)).join('');
-}
-
-function blockRow(b) {
-  return `<div class="block-item" onclick="showBlockDetail(${b.index})">
-    <div class="block-num">#${b.index}</div>
-    <div>
-      <div class="block-hash">${truncHash(b.hash)}</div>
-      <div class="block-meta">Nonce: ${b.nonce} · Diff: ${b.difficulty} · ${timeAgo(b.timestamp)}</div>
+  el.innerHTML = blocks.map(b => `
+    <div class="block-item ${selectedIndex === b.index ? 'active' : ''}"
+         onclick="selectBlock(${b.index})">
+      <div class="block-num">#${b.index}</div>
+      <div>
+        <div style="font-size:11px;color:var(--text)">${b.hash.slice(0,20)}...</div>
+        <div class="block-hash">nonce: ${b.nonce.toLocaleString()}</div>
+      </div>
+      <div class="block-meta">
+        <div class="block-txcount">${b.transactions.length} tx${b.transactions.length!==1?'s':''}</div>
+        <div class="block-nonce"><span class="badge pow">PoW</span></div>
+      </div>
     </div>
-    <div class="block-txcount">${(b.transactions||[]).length} tx</div>
-  </div>`;
+  `).join('')
 }
 
-function txRow(tx) {
-  const cb = tx.coinbase ? '<span class="tx-coinbase">COINBASE</span>' : '';
-  return `<div class="tx-item" onclick="showTxDetail(${JSON.stringify(tx).replace(/"/g,'&quot;')})">
-    <div>
-      <div class="tx-id">${truncHash(tx.tx_id)}${cb}</div>
-      <div class="tx-meta">${truncHash(tx.sender,6)} → ${truncHash(tx.receiver,6)}</div>
+function renderMempool(txs) {
+  const el = document.getElementById('mempool-list')
+  if (!txs.length) {
+    el.innerHTML = '<div class="loading">Mempool is empty</div>'
+    return
+  }
+  el.innerHTML = txs.map(tx => `
+    <div class="tx-item">
+      <div class="tx-header">
+        <span class="tx-id">${(tx.tx_id||'').slice(0,16)}...</span>
+        <span class="tx-amount">+${tx.amount} ZPH</span>
+      </div>
+      <div class="tx-flow">
+        <div class="tx-addr">from <span>${tx.sender}</span></div>
+        <div class="tx-addr">to &nbsp;&nbsp;<span>${tx.receiver}</span></div>
+      </div>
     </div>
-    <div class="tx-amount">+${tx.amount} ZPH</div>
-  </div>`;
+  `).join('')
 }
 
-async function showBlockDetail(index) {
-  const b = await api('/blocks/' + index);
-  if (!b) return;
-  document.getElementById('modal-title').textContent = 'Block #' + b.index;
-  document.getElementById('modal-body').innerHTML = `
-    <div class="kv-row"><span class="kv-key">Index</span><span class="kv-val">#${b.index}</span></div>
-    <div class="kv-row"><span class="kv-key">Hash</span><span class="kv-val">${b.hash}</span></div>
-    <div class="kv-row"><span class="kv-key">Prev Hash</span><span class="kv-val">${b.prev_hash}</span></div>
-    <div class="kv-row"><span class="kv-key">Merkle Root</span><span class="kv-val">${b.merkle_root}</span></div>
-    <div class="kv-row"><span class="kv-key">Nonce</span><span class="kv-val">${b.nonce.toLocaleString()}</span></div>
-    <div class="kv-row"><span class="kv-key">Difficulty</span><span class="kv-val"><span class="badge badge-cyan">${b.difficulty}</span></span></div>
-    <div class="kv-row"><span class="kv-key">Transactions</span><span class="kv-val">${(b.transactions||[]).length}</span></div>
-    <div class="kv-row"><span class="kv-key">Status</span><span class="kv-val"><span class="badge badge-green">CONFIRMED</span></span></div>
-    ${(b.transactions||[]).map((tx,i) => `
-      <div style="margin-top:12px;background:var(--surface2);border-radius:8px;padding:12px;border:1px solid var(--border)">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">TX #${i}</div>
-        <div class="kv-row"><span class="kv-key">ID</span><span class="kv-val">${tx.tx_id}</span></div>
-        <div class="kv-row"><span class="kv-key">From</span><span class="kv-val">${tx.sender}</span></div>
-        <div class="kv-row"><span class="kv-key">To</span><span class="kv-val">${tx.receiver}</span></div>
-        <div class="kv-row"><span class="kv-key">Amount</span><span class="kv-val accent-green">${tx.amount} ZPH</span></div>
-        <div class="kv-row"><span class="kv-key">Fee</span><span class="kv-val">${tx.fee} ZPH</span></div>
-        <div class="kv-row"><span class="kv-key">Type</span><span class="kv-val"><span class="badge ${tx.coinbase ? 'badge-gold' : 'badge-green'}">${tx.coinbase ? 'COINBASE' : 'TRANSFER'}</span></span></div>
-      </div>`).join('')}
-  `;
-  document.getElementById('modal').classList.add('open');
+async function selectBlock(index) {
+  selectedIndex = index
+  renderBlockList(allBlocks)
+
+  document.getElementById('detail-title').textContent = `Block #${index}`
+  document.getElementById('detail-content').innerHTML = '<div class="loading">Loading...</div>'
+
+  const b = await fetchBlock(index)
+  renderBlockDetail(b)
 }
 
-function showTxDetail(tx) {
-  document.getElementById('modal-title').textContent = 'Transaction';
-  document.getElementById('modal-body').innerHTML = `
-    <div class="kv-row"><span class="kv-key">TX ID</span><span class="kv-val">${tx.tx_id}</span></div>
-    <div class="kv-row"><span class="kv-key">From</span><span class="kv-val">${tx.sender}</span></div>
-    <div class="kv-row"><span class="kv-key">To</span><span class="kv-val">${tx.receiver}</span></div>
-    <div class="kv-row"><span class="kv-key">Amount</span><span class="kv-val accent-green">${tx.amount} ZPH</span></div>
-    <div class="kv-row"><span class="kv-key">Fee</span><span class="kv-val">${tx.fee} ZPH</span></div>
-    <div class="kv-row"><span class="kv-key">Type</span><span class="kv-val"><span class="badge ${tx.coinbase ? 'badge-gold' : 'badge-green'}">${tx.coinbase ? 'COINBASE' : 'TRANSFER'}</span></span></div>
-    <div class="kv-row"><span class="kv-key">Signature</span><span class="kv-val">${tx.signature || '(coinbase — unsigned)'}</span></div>
-    <div class="kv-row"><span class="kv-key">Public Key</span><span class="kv-val">${tx.public_key || '—'}</span></div>
-  `;
-  document.getElementById('modal').classList.add('open');
+function renderBlockDetail(b) {
+  const txsHtml = b.transactions.length === 0
+    ? '<div class="detail-empty" style="height:60px">No transactions</div>'
+    : b.transactions.map(tx => `
+        <div class="tx-item">
+          <div class="tx-header">
+            <span class="tx-id">${tx.coinbase ? '⛏ coinbase' : (tx.tx_id||'').slice(0,14)+'...'}</span>
+            <span class="tx-amount">+${tx.amount} ZPH</span>
+          </div>
+          <div class="tx-flow">
+            <div class="tx-addr">from <span>${tx.sender}</span></div>
+            <div class="tx-addr">to &nbsp;&nbsp;<span>${tx.receiver}</span></div>
+            ${tx.fee ? `<div class="tx-addr">fee &nbsp;&nbsp;<span>${tx.fee} ZPH</span></div>` : ''}
+          </div>
+        </div>
+      `).join('')
+
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-section">
+      <div class="detail-section-title">Block header</div>
+      <div class="field"><div class="field-label">Index</div><div class="field-value accent">#${b.index}</div></div>
+      <div class="field"><div class="field-label">Hash (Zephon-369)</div><div class="field-value">${b.hash}</div></div>
+      <div class="field"><div class="field-label">Previous hash</div><div class="field-value" style="color:var(--muted)">${b.prev_hash}</div></div>
+      <div class="field"><div class="field-label">Merkle root</div><div class="field-value" style="color:var(--muted)">${b.merkle_root}</div></div>
+      <div class="field"><div class="field-label">Nonce</div><div class="field-value green">${b.nonce.toLocaleString()}</div></div>
+      <div class="field"><div class="field-label">Difficulty</div><div class="field-value">${b.difficulty} leading zeroes</div></div>
+      <div class="field"><div class="field-label">Hash algorithm</div><div class="field-value">${b.hash_algo}</div></div>
+      <div class="field"><div class="field-label">Timestamp</div><div class="field-value">${new Date(b.timestamp/1000000).toISOString()}</div></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Transactions (${b.transactions.length})</div>
+      ${txsHtml}
+    </div>
+  `
 }
 
-function closeModal() {
-  document.getElementById('modal').classList.remove('open');
+// ── Search ────────────────────────────────────────────────────────────────────
+
+function onSearch(q) {
+  q = q.trim().toLowerCase()
+  if (!q) { renderBlockList(allBlocks); return }
+  const filtered = allBlocks.filter(b =>
+    String(b.index) === q || b.hash.toLowerCase().includes(q)
+  )
+  renderBlockList(filtered)
 }
 
-async function mineBlock() {
-  const btn = document.getElementById('mine-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Mining...';
-  const b = await api('/mine', 'POST');
-  btn.disabled = false;
-  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m14.5 12.5-8 8"/><path d="M16 3l5 5-3.5 3.5-5-5z"/><path d="m13 6-3.5 3.5"/></svg> Mine Block';
-  if (b && b.index !== undefined) {
-    toast('✅ Block #' + b.index + ' mined! Nonce: ' + b.nonce.toLocaleString());
-    loadAll();
-  } else {
-    toast('❌ Mining failed — is the node running?');
-  }
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+
+function switchTab(tab) {
+  activeTab = tab
+  document.querySelectorAll('.tab').forEach((el,i) => {
+    el.classList.toggle('active', (i===0&&tab==='blocks')||(i===1&&tab==='mempool'))
+  })
+  document.getElementById('block-list').style.display    = tab==='blocks'  ? '' : 'none'
+  document.getElementById('mempool-list').style.display  = tab==='mempool' ? '' : 'none'
+  if (tab === 'mempool') fetchMempool()
 }
 
-async function doSearch() {
-  const q   = document.getElementById('search-input').value.trim();
-  const el  = document.getElementById('search-result');
-  if (!q) { el.classList.remove('open'); return; }
+// ── Auto refresh ──────────────────────────────────────────────────────────────
 
-  // Try as block index
-  if (/^\d+$/.test(q)) {
-    const b = await api('/blocks/' + q);
-    if (b && b.index !== undefined) {
-      el.classList.add('open');
-      el.innerHTML = blockRow(b);
-      return;
-    }
-  }
-  el.classList.add('open');
-  el.innerHTML = '<div class="empty">No results for "' + q + '"</div>';
+async function refresh() {
+  await fetchStatus()
+  await fetchBlocks()
+  if (activeTab === 'mempool') await fetchMempool()
 }
 
-document.getElementById('search-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') doSearch();
-});
-
-async function loadAll() {
-  await loadStatus();
-  await loadRecentBlocks();
-  await loadRecentTxs();
-}
-
-// Spin animation for mine button
-const style = document.createElement('style');
-style.textContent = '@keyframes spin{to{transform:rotate(360deg)}} .spin{animation:spin .8s linear infinite}';
-document.head.appendChild(style);
-
-// Auto-refresh every 5 seconds
-loadAll();
-setInterval(loadAll, 5000);
+refresh()
+setInterval(refresh, 5000)
 </script>
 </body>
 </html>
