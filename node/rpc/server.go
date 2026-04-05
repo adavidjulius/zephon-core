@@ -36,7 +36,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/tx/send",  s.handleSendTx)
 	mux.HandleFunc("/mine",     s.handleMine)
 	fmt.Printf("RPC listening on %s\n", s.addr)
-	return http.ListenAndServe(s.addr, mux)
+	return http.ListenAndServe(s.addr, withCORS(mux))
 }
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
